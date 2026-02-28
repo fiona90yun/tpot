@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RTD Calc">
+<meta name="theme-color" content="#0a0e17">
+<title>RTD Calibration Calc</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Orbitron:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0e17;
+    --surface: #111827;
+    --surface2: #1a2333;
+    --border: #1e3a5f;
+    --accent: #00d4ff;
+    --accent2: #00ff9d;
+    --accent3: #ff6b35;
+    --text: #e2eaf5;
+    --text-muted: #6b8aad;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* Safe area for notch phones */
+  .safe-top { height: env(safe-area-inset-top, 0px); background: var(--bg); }
+  .safe-bottom { height: env(safe-area-inset-bottom, 20px); }
+
+  /* ── Header ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: 16px;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header p {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  /* ── Tab Bar ── */
+  .tab-bar {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 57px;
+    z-index: 99;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 14px 8px;
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: rgba(0,212,255,0.05);
+  }
+
+  /* ── Pages ── */
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+
+  /* ── Sensor Selector ── */
+  .section-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+
+  .sensor-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .sensor-btn {
+    padding: 16px 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: 'Orbitron', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    border-radius: 4px;
+    -webkit-appearance: none;
+  }
+
+  .sensor-btn small {
+    display: block;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 11px;
+    font-weight: 400;
+    margin-top: 3px;
+    opacity: 0.7;
+    letter-spacing: 0;
+  }
+
+  .sensor-btn.active {
+    background: rgba(0,212,255,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ── Standard Selector ── */
+  .std-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .std-btn {
+    flex: 1;
+    padding: 12px 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    border-radius: 4px;
+    line-height: 1.4;
+    -webkit-appearance: none;
+  }
+
+  .std-btn.active {
+    background: rgba(0,255,157,0.08);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  /* ── Input Card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .card.r-card::before { background: linear-gradient(90deg, var(--accent), transparent); }
+  .card.t-card::before { background: linear-gradient(90deg, var(--accent2), transparent); }
+
+  .card-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+  }
+
+  .card.r-card .card-title { color: var(--accent); }
+  .card.t-card .card-title { color: var(--accent2); }
+
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+
+  .input-wrap:focus-within { border-color: var(--accent); }
+  .t-card .input-wrap:focus-within { border-color: var(--accent2); }
+
+  input[type="number"] {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 22px;
+    padding: 16px 14px;
+    width: 100%;
+    -webkit-appearance: none;
+  }
+
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .unit-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 0 16px;
+    border-left: 1px solid var(--border);
+    background: var(--surface2);
+    height: 100%;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    min-width: 52px;
+    justify-content: center;
+  }
+
+  .calc-btn {
+    width: 100%;
+    padding: 18px;
+    border: none;
+    border-radius: 6px;
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+    -webkit-appearance: none;
+  }
+
+  .r-card .calc-btn {
+    background: rgba(0,212,255,0.15);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+
+  .r-card .calc-btn:active { background: rgba(0,212,255,0.3); transform: scale(0.98); }
+
+  .t-card .calc-btn {
+    background: rgba(0,255,157,0.12);
+    color: var(--accent2);
+    border: 1px solid var(--accent2);
+  }
+
+  .t-card .calc-btn:active { background: rgba(0,255,157,0.25); transform: scale(0.98); }
+
+  /* ── Result ── */
+  .result-box {
+    margin-top: 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    min-height: 80px;
+  }
+
+  .result-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .result-value {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 30px;
+    transition: all 0.3s;
+  }
+
+  .r-card .result-value { color: var(--accent); }
+  .t-card .result-value { color: var(--accent2); }
+  .result-value.empty { color: var(--border); font-size: 20px; }
+
+  .result-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 5px;
+    font-family: 'Share Tech Mono', monospace;
+    word-break: break-all;
+  }
+
+  .error-msg { color: var(--accent3); font-size: 13px; }
+
+  /* ── Info Cards ── */
+  .info-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .info-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+  }
+
+  .info-card-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  .info-card-value {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    color: var(--accent);
+  }
+
+  /* ── Table Page ── */
+  .range-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .range-btn {
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border-radius: 4px;
+    white-space: nowrap;
+    -webkit-appearance: none;
+    transition: all 0.15s;
+  }
+
+  .range-btn.active {
+    background: rgba(0,212,255,0.08);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    min-width: 380px;
+  }
+
+  thead tr { border-bottom: 1px solid var(--accent); }
+
+  thead th {
+    padding: 12px 10px;
+    text-align: right;
+    color: var(--accent);
+    font-size: 10px;
+    letter-spacing: 1px;
+    font-weight: 400;
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    white-space: nowrap;
+  }
+
+  thead th:first-child { text-align: left; }
+
+  tbody tr { border-bottom: 1px solid rgba(30,58,95,0.5); }
+  tbody tr:active { background: rgba(0,212,255,0.06); }
+
+  tbody td {
+    padding: 11px 10px;
+    text-align: right;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  tbody td:first-child {
+    text-align: left;
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .highlight-row td:first-child { color: var(--accent); }
+  .highlight-row { background: rgba(0,212,255,0.05); }
+
+  /* ── Footer note ── */
+  .formula-note {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    margin-top: 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    line-height: 1.7;
+    letter-spacing: 0.5px;
+  }
+
+  @keyframes flash {
+    from { opacity: 0.3; transform: scale(0.97); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .flash { animation: flash 0.25s ease; }
+</style>
+</head>
+<body>
+<div class="safe-top"></div>
+
+<div class="header">
+  <h1>RTD CALIBRATION CALC</h1>
+  <p>Pt100 · Pt200 · Pt500 · Pt1000 // ITS-90</p>
+</div>
+
+<div class="tab-bar">
+  <div class="tab active" onclick="switchTab('convert')" id="tab-convert">⇄ CONVERT</div>
+  <div class="tab" onclick="switchTab('table')" id="tab-table">≡ TABLE</div>
+  <div class="tab" onclick="switchTab('settings')" id="tab-settings">⚙ SETTINGS</div>
+</div>
+
+<!-- ══ CONVERT PAGE ══ -->
+<div class="page active" id="page-convert">
+
+  <!-- Sensor selector -->
+  <div style="padding-top:4px;">
+    <div class="section-label">SENSOR TYPE</div>
+    <div class="sensor-grid">
+      <button class="sensor-btn active" onclick="setSensor('pt100')" id="sbtn-pt100">PT100<small>R₀ = 100 Ω</small></button>
+      <button class="sensor-btn" onclick="setSensor('pt200')" id="sbtn-pt200">PT200<small>R₀ = 200 Ω</small></button>
+      <button class="sensor-btn" onclick="setSensor('pt500')" id="sbtn-pt500">PT500<small>R₀ = 500 Ω</small></button>
+      <button class="sensor-btn" onclick="setSensor('pt1000')" id="sbtn-pt1000">PT1000<small>R₀ = 1000 Ω</small></button>
+    </div>
+  </div>
+
+  <!-- Info -->
+  <div class="info-row">
+    <div class="info-card">
+      <div class="info-card-label">SENSOR</div>
+      <div class="info-card-value" id="info-sensor">PT100</div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-label">STANDARD</div>
+      <div class="info-card-value" id="info-std">IEC 60751</div>
+    </div>
+  </div>
+
+  <!-- R → T -->
+  <div class="card r-card">
+    <div class="card-title">▶ RESISTANCE → TEMPERATURE</div>
+    <div class="input-wrap">
+      <input type="number" id="input-r" placeholder="저항값 입력" step="0.01" inputmode="decimal" oninput="autoRT()">
+      <div class="unit-badge">Ω</div>
+    </div>
+    <button class="calc-btn" onclick="calcRT()">계산하기 →</button>
+    <div class="result-box">
+      <div class="result-label">TEMPERATURE RESULT</div>
+      <div class="result-value empty" id="result-t">— °C</div>
+      <div class="result-sub" id="result-t-sub"></div>
+    </div>
+  </div>
+
+  <!-- T → R -->
+  <div class="card t-card">
+    <div class="card-title">▶ TEMPERATURE → RESISTANCE</div>
+    <div class="input-wrap">
+      <input type="number" id="input-t" placeholder="온도값 입력" step="0.1" inputmode="decimal" oninput="autoTR()">
+      <div class="unit-badge">°C</div>
+    </div>
+    <button class="calc-btn" onclick="calcTR()">계산하기 →</button>
+    <div class="result-box">
+      <div class="result-label">RESISTANCE RESULT</div>
+      <div class="result-value empty" id="result-r">— Ω</div>
+      <div class="result-sub" id="result-r-sub"></div>
+    </div>
+  </div>
+
+  <div class="safe-bottom"></div>
+</div>
+
+<!-- ══ TABLE PAGE ══ -->
+<div class="page" id="page-table">
+  <div class="range-row">
+    <button class="range-btn active" onclick="setRange('standard')" id="rbtn-standard">-200~250°C</button>
+    <button class="range-btn" onclick="setRange('high')" id="rbtn-high">300~850°C</button>
+    <button class="range-btn" onclick="setRange('fine')" id="rbtn-fine">0~100°C (1°C)</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>°C</th>
+          <th>PT100(Ω)</th>
+          <th>PT500(Ω)</th>
+          <th>PT1000(Ω)</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+  <div class="safe-bottom"></div>
+</div>
+
+<!-- ══ SETTINGS PAGE ══ -->
+<div class="page" id="page-settings">
+  <div class="section-label" style="margin-top:4px;">측정 표준 선택</div>
+  <div class="std-row">
+    <button class="std-btn active" onclick="setStandard('iec')" id="stdbtn-iec">IEC 60751<br>α = 0.00385</button>
+    <button class="std-btn" onclick="setStandard('jis')" id="stdbtn-jis">JIS C1604<br>α = 0.003916</button>
+  </div>
+
+  <div class="formula-note">
+    CALLENDAR-VAN DUSEN EQUATION (ITS-90)<br><br>
+    T ≥ 0°C:<br>
+    R = R₀[1 + AT + BT²]<br><br>
+    T &lt; 0°C:<br>
+    R = R₀[1 + AT + BT²+ C(T-100)T³]<br><br>
+    IEC 60751:<br>
+    A = 3.9083×10⁻³<br>
+    B = -5.775×10⁻⁷<br>
+    C = -4.183×10⁻¹²<br><br>
+    유효범위: -200°C ~ +850°C<br>
+    FOR CALIBRATION REFERENCE ONLY
+  </div>
+
+  <div class="safe-bottom"></div>
+</div>
+
+<script>
+const STANDARDS = {
+  iec: { A: 3.9083e-3, B: -5.775e-7, C: -4.183e-12, alpha: 0.00385055, name: 'IEC 60751' },
+  jis: { A: 3.9692e-3, B: -5.8495e-7, C: -4.2325e-12, alpha: 0.003916, name: 'JIS C1604' }
+};
+
+const SENSORS = {
+  pt100:  { R0: 100,  label: 'PT100' },
+  pt200:  { R0: 200,  label: 'PT200' },
+  pt500:  { R0: 500,  label: 'PT500' },
+  pt1000: { R0: 1000, label: 'PT1000' }
+};
+
+let curSensor = 'pt100';
+let curStd = 'iec';
+let curRange = 'standard';
+
+function getC() { return STANDARDS[curStd]; }
+function getR0() { return SENSORS[curSensor].R0; }
+
+function calcR(T, R0) {
+  const { A, B, C } = getC();
+  if (T >= 0) return R0 * (1 + A*T + B*T*T);
+  return R0 * (1 + A*T + B*T*T + C*(T-100)*T*T*T);
+}
+
+function calcT(R) {
+  const R0 = getR0();
+  let T = (R - R0) / (R0 * getC().alpha);
+  for (let i = 0; i < 100; i++) {
+    const dT = 0.001;
+    const dR = (calcR(T+dT, R0) - calcR(T-dT, R0)) / (2*dT);
+    const d = (R - calcR(T, R0)) / dR;
+    T += d;
+    if (Math.abs(d) < 1e-8) break;
+  }
+  return T;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('page-' + name).classList.add('active');
+  if (name === 'table') buildTable();
+}
+
+function setSensor(type) {
+  curSensor = type;
+  document.querySelectorAll('.sensor-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sbtn-' + type).classList.add('active');
+  document.getElementById('info-sensor').textContent = SENSORS[type].label;
+  clearResults();
+}
+
+function setStandard(std) {
+  curStd = std;
+  document.querySelectorAll('.std-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('stdbtn-' + std).classList.add('active');
+  document.getElementById('info-std').textContent = STANDARDS[std].name;
+  clearResults();
+  buildTable();
+}
+
+function setRange(r) {
+  curRange = r;
+  document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('rbtn-' + r).classList.add('active');
+  buildTable();
+}
+
+function clearResults() {
+  document.getElementById('result-t').textContent = '— °C';
+  document.getElementById('result-t').className = 'result-value empty';
+  document.getElementById('result-t-sub').textContent = '';
+  document.getElementById('result-r').textContent = '— Ω';
+  document.getElementById('result-r').className = 'result-value empty';
+  document.getElementById('result-r-sub').textContent = '';
+}
+
+function calcRT() {
+  const R = parseFloat(document.getElementById('input-r').value);
+  const el = document.getElementById('result-t');
+  const sub = document.getElementById('result-t-sub');
+  const minR = calcR(-200, getR0());
+  const maxR = calcR(850, getR0());
+
+  if (isNaN(R)) {
+    el.innerHTML = '<span class="error-msg">⚠ 값을 입력해주세요</span>';
+    el.className = 'result-value'; sub.textContent = ''; return;
+  }
+  if (R < minR || R > maxR) {
+    el.innerHTML = `<span class="error-msg">⚠ 범위 초과<br>${minR.toFixed(2)} ~ ${maxR.toFixed(2)} Ω</span>`;
+    el.className = 'result-value'; sub.textContent = ''; return;
+  }
+
+  const T = calcT(R);
+  el.textContent = T.toFixed(4) + ' °C';
+  el.className = 'result-value flash';
+  sub.textContent = `입력: ${R.toFixed(4)} Ω  |  ${SENSORS[curSensor].label}`;
+}
+
+function calcTR() {
+  const T = parseFloat(document.getElementById('input-t').value);
+  const el = document.getElementById('result-r');
+  const sub = document.getElementById('result-r-sub');
+
+  if (isNaN(T)) {
+    el.innerHTML = '<span class="error-msg">⚠ 값을 입력해주세요</span>';
+    el.className = 'result-value'; sub.textContent = ''; return;
+  }
+  if (T < -200 || T > 850) {
+    el.innerHTML = '<span class="error-msg">⚠ 범위: -200 ~ +850 °C</span>';
+    el.className = 'result-value'; sub.textContent = ''; return;
+  }
+
+  const R = calcR(T, getR0());
+  el.textContent = R.toFixed(4) + ' Ω';
+  el.className = 'result-value flash';
+  sub.textContent = `입력: ${T.toFixed(4)} °C  |  ${SENSORS[curSensor].label}`;
+}
+
+function autoRT() { const v = parseFloat(document.getElementById('input-r').value); if (!isNaN(v)) calcRT(); }
+function autoTR() { const v = parseFloat(document.getElementById('input-t').value); if (!isNaN(v)) calcTR(); }
+
+function buildTable() {
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = '';
+  let temps = [];
+  if (curRange === 'standard') for (let t = -200; t <= 250; t += 25) temps.push(t);
+  else if (curRange === 'high') for (let t = 300; t <= 850; t += 25) temps.push(t);
+  else for (let t = 0; t <= 100; t++) temps.push(t);
+
+  temps.forEach(T => {
+    const tr = document.createElement('tr');
+    if (T === 0 || T === 100) tr.className = 'highlight-row';
+    const types = ['pt100', 'pt500', 'pt1000'];
+    let html = `<td>${T >= 0 ? '+' : ''}${T}</td>`;
+    types.forEach(type => {
+      const R = calcR(T, SENSORS[type].R0);
+      html += `<td>${R.toFixed(2)}</td>`;
+    });
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  });
+}
+
+buildTable();
+</script>
+</body>
+</html>
