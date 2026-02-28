@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>열전대 온도 변환기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f4f9;
+    --panel: #ffffff;
+    --border: #b0c4d8;
+    --accent: #0e3fa0;
+    --accent-dark: #082a70;
+    --result-color: #0a5c2a;
+    --highlight: #b84000;
+    --text: #0d1929;
+    --muted: #2e4460;
+    --label: #506070;
+    --warn-bg: #fff5f0;
+    --warn-border: #e8a880;
+    --warn-text: #7a1800;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 12px 40px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  header h1 {
+    font-size: clamp(1.4rem, 5vw, 2rem);
+    font-weight: 900;
+    color: var(--text);
+    letter-spacing: -1px;
+  }
+
+  header h1 span { color: var(--accent); }
+
+  header .sub {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--label);
+  }
+
+  .container {
+    width: 100%;
+    max-width: 700px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 3px 16px rgba(0,0,0,0.07);
+  }
+
+  .panel-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--label);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid #dce8f4;
+    font-family: 'IBM Plex Mono', monospace;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title::before {
+    content: '●';
+    color: var(--accent);
+    font-size: 10px;
+  }
+
+  /* Type selector */
+  .type-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .type-btn {
+    background: #f0f5fb;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 6px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .type-btn .type-name {
+    font-size: 16px;
+    font-weight: 700;
+    display: block;
+    margin-bottom: 5px;
+    line-height: 1;
+  }
+
+  .type-btn .type-range {
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--label);
+  }
+
+  .type-btn:hover {
+    border-color: var(--accent);
+    background: #e4eef8;
+    color: var(--text);
+  }
+
+  .type-btn:hover .type-name { color: var(--accent); }
+
+  .type-btn.active {
+    border-color: var(--accent);
+    background: #d8e8ff;
+    color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(14,63,160,0.14);
+  }
+
+  .type-btn.active .type-name { color: var(--accent); }
+  .type-btn.active .type-range { color: var(--accent); opacity: 0.8; }
+
+  /* Input section */
+  .input-row {
+    display: flex;
+    gap: 14px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .field { flex: 1; min-width: 150px; }
+
+  .field label {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .field input, .field select {
+    width: 100%;
+    background: #f0f5fb;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(14,63,160,0.12);
+    background: #fff;
+  }
+
+  .field select { cursor: pointer; font-size: 15px; }
+  .field select option { background: #fff; }
+
+  .btn-convert {
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    padding: 15px 36px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(14,63,160,0.28);
+  }
+
+  .btn-convert:hover {
+    background: var(--accent-dark);
+    box-shadow: 0 6px 20px rgba(14,63,160,0.38);
+    transform: translateY(-2px);
+  }
+
+  .btn-convert:active { transform: translateY(0); }
+
+  /* Results */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+
+  @media (min-width: 500px) {
+    .results-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .result-card {
+    background: #f0f5fb;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 12px;
+    text-align: center;
+    transition: all 0.3s;
+  }
+
+  .result-card.filled {
+    background: #fff;
+    border-color: #90aac8;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  }
+
+  .result-unit {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--label);
+    margin-bottom: 8px;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  .result-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: clamp(1.1rem, 4vw, 1.6rem);
+    font-weight: 700;
+    color: var(--result-color);
+    transition: all 0.3s;
+    line-height: 1.1;
+  }
+
+  .result-value.highlight { color: var(--highlight); }
+
+  .result-label {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-top: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* EMF bar */
+  .voltage-display {
+    background: #f0f5fb;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .voltage-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--label);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    min-width: 44px;
+  }
+
+  .voltage-bar-wrap {
+    flex: 1;
+    height: 12px;
+    background: #d0dce8;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .voltage-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #5588dd);
+    border-radius: 6px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    width: 0%;
+  }
+
+  .voltage-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    flex-shrink: 0;
+    min-width: 120px;
+    text-align: right;
+  }
+
+  /* Info table */
+  .info-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .info-table th {
+    text-align: left;
+    color: var(--label);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 10px 12px;
+    border-bottom: 2px solid #c8d8e8;
+    background: #f0f5fb;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .info-table td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #dce8f4;
+    color: var(--text);
+    font-size: 15px;
+  }
+
+  .info-table tr:last-child td { border-bottom: none; }
+  .info-table tr:hover td { background: #eaf2ff; }
+
+  .tag {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .range-text {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .note-text { color: var(--muted); }
+
+  /* Warning */
+  .warning {
+    color: var(--warn-text);
+    font-size: 16px;
+    font-weight: 700;
+    margin-top: 14px;
+    display: none;
+    background: var(--warn-bg);
+    border: 2px solid var(--warn-border);
+    border-radius: 8px;
+    padding: 12px 16px;
+  }
+
+  .warning.show { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌡️ 열전대 <span>온도 변환기</span></h1>
+  <div class="sub">Thermocouple Temperature Converter</div>
+</header>
+
+<div class="container">
+
+  <div class="panel">
+    <div class="panel-title">열전대 타입 선택</div>
+    <div class="type-grid" id="typeGrid"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">입력값</div>
+    <div class="input-row">
+      <div class="field">
+        <label>온도 입력</label>
+        <input type="number" id="inputTemp" placeholder="예: 500" step="0.1">
+      </div>
+      <div class="field" style="max-width:190px; min-width:140px;">
+        <label>단위</label>
+        <select id="inputUnit">
+          <option value="C">°C  섭씨</option>
+          <option value="F">°F  화씨</option>
+          <option value="K">K   켈빈</option>
+          <option value="mV">mV  밀리볼트</option>
+        </select>
+      </div>
+      <button class="btn-convert" onclick="convert()">변 환</button>
+    </div>
+    <div class="warning" id="rangeWarn">⚠ 측정 범위를 벗어났습니다!</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">변환 결과</div>
+    <div class="results-grid">
+      <div class="result-card" id="card-C">
+        <div class="result-unit">섭씨</div>
+        <div class="result-value" id="res-C">—</div>
+        <div class="result-label">°C</div>
+      </div>
+      <div class="result-card" id="card-F">
+        <div class="result-unit">화씨</div>
+        <div class="result-value" id="res-F">—</div>
+        <div class="result-label">°F</div>
+      </div>
+      <div class="result-card" id="card-K">
+        <div class="result-unit">켈빈</div>
+        <div class="result-value" id="res-K">—</div>
+        <div class="result-label">K</div>
+      </div>
+      <div class="result-card" id="card-R">
+        <div class="result-unit">랭킨</div>
+        <div class="result-value" id="res-R">—</div>
+        <div class="result-label">°R</div>
+      </div>
+    </div>
+    <div class="voltage-display">
+      <div class="voltage-label">EMF</div>
+      <div class="voltage-bar-wrap"><div class="voltage-bar" id="voltBar"></div></div>
+      <div class="voltage-val" id="res-mV">— mV</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">열전대 타입 정보</div>
+    <table class="info-table">
+      <thead>
+        <tr>
+          <th>타입</th><th>재질</th><th>측정 범위</th><th>특징</th>
+        </tr>
+      </thead>
+      <tbody id="infoBody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+const types = {
+  K: { name:'K', range:[-200,1372], material:'Ni-Cr / Ni-Al',     note:'가장 범용적, 산화성 환경' },
+  J: { name:'J', range:[-210,1200], material:'Fe / Cu-Ni',         note:'환원성 환경, 저가형' },
+  T: { name:'T', range:[-270, 400], material:'Cu / Cu-Ni',         note:'극저온, 높은 정밀도' },
+  E: { name:'E', range:[-270,1000], material:'Ni-Cr / Cu-Ni',      note:'가장 높은 기전력' },
+  N: { name:'N', range:[-270,1300], material:'Ni-Cr-Si / Ni-Si',   note:'K타입 개선형' },
+  S: { name:'S', range:[ -50,1768], material:'Pt-10%Rh / Pt',      note:'고온 정밀, 귀금속' },
+  R: { name:'R', range:[ -50,1768], material:'Pt-13%Rh / Pt',      note:'고온, 높은 안정성' },
+  B: { name:'B', range:[   0,1820], material:'Pt-30%Rh / Pt-6%Rh', note:'최고온도, 실온 오차 큼' },
+};
+
+const sensitivity = { K:41, J:52, T:43, E:68, N:39, S:10, R:10.5, B:9 };
+let selectedType = 'K';
+
+function initTypes() {
+  const grid = document.getElementById('typeGrid');
+  const info = document.getElementById('infoBody');
+  Object.values(types).forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'type-btn' + (t.name==='K' ? ' active' : '');
+    btn.dataset.type = t.name;
+    btn.innerHTML = `<span class="type-name">${t.name}</span><span class="type-range">${t.range[0]}~${t.range[1]}°C</span>`;
+    btn.onclick = () => selectType(t.name);
+    grid.appendChild(btn);
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="tag">${t.name}</span></td>
+      <td>${t.material}</td>
+      <td class="range-text">${t.range[0]} ~ ${t.range[1]} °C</td>
+      <td class="note-text">${t.note}</td>`;
+    info.appendChild(tr);
+  });
+}
+
+function selectType(type) {
+  selectedType = type;
+  document.querySelectorAll('.type-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.type === type);
+  });
+}
+
+function toC(val, unit) {
+  if (unit === 'C') return val;
+  if (unit === 'F') return (val - 32) * 5/9;
+  if (unit === 'K') return val - 273.15;
+  if (unit === 'mV') return val / (sensitivity[selectedType] / 1000);
+}
+
+function cToMV(c) {
+  return c * (sensitivity[selectedType] / 1000);
+}
+
+function convert() {
+  const inputVal = parseFloat(document.getElementById('inputTemp').value);
+  const inputUnit = document.getElementById('inputUnit').value;
+  const warn = document.getElementById('rangeWarn');
+
+  if (isNaN(inputVal)) return;
+
+  const c  = toC(inputVal, inputUnit);
+  const f  = c * 9/5 + 32;
+  const k  = c + 273.15;
+  const r  = (c + 273.15) * 9/5;
+  const mv = cToMV(c);
+
+  const t = types[selectedType];
+  warn.classList.toggle('show', c < t.range[0] || c > t.range[1]);
+
+  document.getElementById('res-C').textContent = c.toFixed(2);
+  document.getElementById('res-F').textContent = f.toFixed(2);
+  document.getElementById('res-K').textContent = k.toFixed(2);
+  document.getElementById('res-R').textContent = r.toFixed(2);
+  document.getElementById('res-mV').textContent = mv.toFixed(4) + ' mV';
+
+  const maxMV = t.range[1] * sensitivity[selectedType] / 1000;
+  const minMV = t.range[0] * sensitivity[selectedType] / 1000;
+  const pct = Math.max(0, Math.min(100, (mv - minMV) / (maxMV - minMV) * 100));
+  document.getElementById('voltBar').style.width = pct + '%';
+
+  ['C','F','K','R'].forEach(id => {
+    document.getElementById('card-'+id).classList.add('filled');
+    document.getElementById('res-'+id).classList.remove('highlight');
+  });
+  const unitMap = { C:'C', F:'F', K:'K' };
+  if (unitMap[inputUnit]) {
+    document.getElementById('res-'+unitMap[inputUnit]).classList.add('highlight');
+  }
+}
+
+document.getElementById('inputTemp').addEventListener('keydown', e => {
+  if (e.key === 'Enter') convert();
+});
+
+initTypes();
+</script>
+</body>
+</html>
